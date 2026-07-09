@@ -1,0 +1,117 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.htkeystone.agentmgmt.mapper.AgentConfigMapper">
+
+    <resultMap id="AgentConfigMap" type="com.htkeystone.agentmgmt.domain.AgentConfigEntity">
+        <id column="id" property="id"/>
+        <result column="tenant_id" property="tenantId"/>
+        <result column="group_id" property="groupId"/>
+        <result column="name" property="name"/>
+        <result column="type" property="type"/>
+        <result column="version" property="version"/>
+        <result column="status" property="status"/>
+        <result column="model_config" property="modelConfig"
+                typeHandler="com.htkeystone.common.mybatis.JsonMapTypeHandler"/>
+        <result column="system_prompt" property="systemPrompt"/>
+        <result column="flow_def" property="flowDefinition"
+                typeHandler="com.htkeystone.common.mybatis.JsonMapTypeHandler"/>
+        <result column="compiled_flow" property="compiledFlow"
+                typeHandler="com.htkeystone.common.mybatis.JsonMapTypeHandler"/>
+        <result column="tool_ids" property="toolIds"
+                typeHandler="com.htkeystone.common.mybatis.JsonStringListTypeHandler"/>
+        <result column="knowledge_base_ids" property="knowledgeBaseIds"
+                typeHandler="com.htkeystone.common.mybatis.JsonStringListTypeHandler"/>
+        <result column="voice_config" property="voiceConfig"
+                typeHandler="com.htkeystone.common.mybatis.JsonMapTypeHandler"/>
+        <result column="compliance_rules" property="complianceRules"
+                typeHandler="com.htkeystone.common.mybatis.JsonMapListTypeHandler"/>
+        <result column="description" property="description"/>
+        <result column="created_at" property="createdAt"/>
+        <result column="updated_at" property="updatedAt"/>
+    </resultMap>
+
+    <sql id="BaseColumns">
+        id, tenant_id, group_id, name, type, version, status, model_config, system_prompt,
+        flow_def, compiled_flow, tool_ids, knowledge_base_ids, voice_config, compliance_rules,
+        description, created_at, updated_at
+    </sql>
+
+    <sql id="SearchWhere">
+        WHERE tenant_id = #{tenantId}
+        <if test="type != null">
+            AND type = #{type}
+        </if>
+        <if test="status != null">
+            AND status = #{status}
+        </if>
+        <if test="name != null and name != ''">
+            AND LOWER(name) LIKE LOWER(CONCAT('%', #{name}, '%'))
+        </if>
+        <if test="!includeDeprecated">
+            AND status &lt;&gt; 'DEPRECATED'
+        </if>
+    </sql>
+
+    <select id="selectByIdAndTenantId" resultMap="AgentConfigMap">
+        SELECT <include refid="BaseColumns"/>
+        FROM agent_config
+        WHERE id = #{id}
+          AND tenant_id = #{tenantId}
+        LIMIT 1
+    </select>
+
+    <select id="countSearch" resultType="long">
+        SELECT COUNT(1)
+        FROM agent_config
+        <include refid="SearchWhere"/>
+    </select>
+
+    <select id="search" resultMap="AgentConfigMap">
+        SELECT <include refid="BaseColumns"/>
+        FROM agent_config
+        <include refid="SearchWhere"/>
+        ORDER BY updated_at DESC
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+
+    <insert id="insert">
+        INSERT INTO agent_config (
+            id, tenant_id, group_id, name, type, version, status, model_config, system_prompt,
+            flow_def, compiled_flow, tool_ids, knowledge_base_ids, voice_config, compliance_rules,
+            description, created_at, updated_at
+        ) VALUES (
+            #{id}, #{tenantId}, #{groupId}, #{name}, #{type}, #{version}, #{status},
+            #{modelConfig, typeHandler=com.htkeystone.common.mybatis.JsonMapTypeHandler},
+            #{systemPrompt},
+            #{flowDefinition, typeHandler=com.htkeystone.common.mybatis.JsonMapTypeHandler},
+            #{compiledFlow, typeHandler=com.htkeystone.common.mybatis.JsonMapTypeHandler},
+            #{toolIds, typeHandler=com.htkeystone.common.mybatis.JsonStringListTypeHandler},
+            #{knowledgeBaseIds, typeHandler=com.htkeystone.common.mybatis.JsonStringListTypeHandler},
+            #{voiceConfig, typeHandler=com.htkeystone.common.mybatis.JsonMapTypeHandler},
+            #{complianceRules, typeHandler=com.htkeystone.common.mybatis.JsonMapListTypeHandler},
+            #{description}, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+        )
+    </insert>
+
+    <update id="update">
+        UPDATE agent_config
+        SET name = #{name},
+            type = #{type},
+            group_id = #{groupId},
+            version = #{version},
+            status = #{status},
+            model_config = #{modelConfig, typeHandler=com.htkeystone.common.mybatis.JsonMapTypeHandler},
+            system_prompt = #{systemPrompt},
+            flow_def = #{flowDefinition, typeHandler=com.htkeystone.common.mybatis.JsonMapTypeHandler},
+            compiled_flow = #{compiledFlow, typeHandler=com.htkeystone.common.mybatis.JsonMapTypeHandler},
+            tool_ids = #{toolIds, typeHandler=com.htkeystone.common.mybatis.JsonStringListTypeHandler},
+            knowledge_base_ids = #{knowledgeBaseIds, typeHandler=com.htkeystone.common.mybatis.JsonStringListTypeHandler},
+            voice_config = #{voiceConfig, typeHandler=com.htkeystone.common.mybatis.JsonMapTypeHandler},
+            compliance_rules = #{complianceRules, typeHandler=com.htkeystone.common.mybatis.JsonMapListTypeHandler},
+            description = #{description},
+            updated_at = CURRENT_TIMESTAMP
+        WHERE id = #{id}
+          AND tenant_id = #{tenantId}
+    </update>
+
+</mapper>

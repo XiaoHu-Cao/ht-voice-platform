@@ -1,0 +1,168 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.htkeystone.campaign.mapper.CampaignMapper">
+
+    <resultMap id="CampaignMap" type="com.htkeystone.campaign.entity.Campaign">
+        <id column="id" property="id"/>
+        <result column="tenant_id" property="tenantId"/>
+        <result column="name" property="name"/>
+        <result column="agent_id" property="agentId"/>
+        <result column="status" property="status"/>
+        <result column="concurrency" property="concurrency"/>
+        <result column="retry_count" property="retryCount"/>
+        <result column="time_range_start" property="timeRangeStart"/>
+        <result column="time_range_end" property="timeRangeEnd"/>
+        <result column="total_cases" property="totalCases"/>
+        <result column="completed_cases" property="completedCases"/>
+        <result column="success_cases" property="successCases"/>
+        <result column="created_by" property="createdBy"/>
+        <result column="created_at" property="createdAt"/>
+        <result column="updated_at" property="updatedAt"/>
+    </resultMap>
+
+    <sql id="BaseColumns">
+        id, tenant_id, name, agent_id, status, concurrency, retry_count,
+        time_range_start, time_range_end, total_cases, completed_cases, success_cases,
+        created_by, created_at, updated_at
+    </sql>
+
+    <!-- 分页查询公共 WHERE 条件 -->
+    <sql id="PageWhere">
+        WHERE tenant_id = #{tenantId}
+        <if test="status != null and status != ''">
+            AND status = #{status}
+        </if>
+        <if test="name != null and name != ''">
+            AND LOWER(name) LIKE LOWER(CONCAT('%', #{name}, '%'))
+        </if>
+    </sql>
+
+    <!-- 按 ID 查询（不带租户过滤），供内部 Service 调用 -->
+    <select id="selectById" resultMap="CampaignMap">
+        SELECT <include refid="BaseColumns"/>
+        FROM campaigns
+        WHERE id = #{id}
+        LIMIT 1
+    </select>
+
+    <!-- 按 ID 和租户查询 -->
+    <select id="selectByIdAndTenantId" resultMap="CampaignMap">
+        SELECT <include refid="BaseColumns"/>
+        FROM campaigns
+        WHERE id = #{id}
+          AND tenant_id = #{tenantId}
+        LIMIT 1
+    </select>
+
+    <!-- 按状态查询 -->
+    <select id="selectByStatus" resultMap="CampaignMap">
+        SELECT <include refid="BaseColumns"/>
+        FROM campaigns
+        WHERE tenant_id = #{tenantId}
+        <if test="status != null and status != ''">
+            AND status = #{status}
+        </if>
+        ORDER BY created_at DESC
+    </select>
+
+    <!-- 分页查询 -->
+    <select id="selectPage" resultMap="CampaignMap">
+        SELECT <include refid="BaseColumns"/>
+        FROM campaigns
+        <include refid="PageWhere"/>
+        ORDER BY created_at DESC
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+
+    <!-- 分页总数 -->
+    <select id="countPage" resultType="long">
+        SELECT COUNT(1)
+        FROM campaigns
+        <include refid="PageWhere"/>
+    </select>
+
+    <!-- 查询任务详情（含案件统计） -->
+    <select id="selectWithStatistics" resultType="java.util.HashMap">
+        SELECT
+            c.id,
+            c.tenant_id      AS tenantId,
+            c.name,
+            c.agent_id       AS agentId,
+            c.status,
+            c.concurrency,
+            c.retry_count    AS retryCount,
+            c.time_range_start AS timeRangeStart,
+            c.time_range_end   AS timeRangeEnd,
+            c.total_cases    AS totalCases,
+            c.completed_cases AS completedCases,
+            c.success_cases  AS successCases,
+            c.created_by     AS createdBy,
+            c.created_at     AS createdAt,
+            c.updated_at     AS updatedAt,
+            COALESCE(stat.pending_count,  0) AS pendingCount,
+            COALESCE(stat.success_count,  0) AS successCount,
+            COALESCE(stat.failed_count,   0) AS failedCount,
+            COALESCE(stat.retry_count,    0) AS retryCaseCount
+        FROM campaigns c
+        LEFT JOIN (
+            SELECT
+                campaign_id,
+                SUM(CASE WHEN status = 'PENDING'  THEN 1 ELSE 0 END) AS pending_count,
+                SUM(CASE WHEN status = 'SUCCESS'  THEN 1 ELSE 0 END) AS success_count,
+                SUM(CASE WHEN status = 'FAILED'   THEN 1 ELSE 0 END) AS failed_count,
+                SUM(CASE WHEN status = 'RETRY'    THEN 1 ELSE 0 END) AS retry_count
+            FROM campaign_cases
+            GROUP BY campaign_id
+        ) stat ON stat.campaign_id = c.id
+        WHERE c.id = #{campaignId}
+    </select>
+
+    <!-- 插入 -->
+    <insert id="insert">
+        INSERT INTO campaigns (
+            id, tenant_id, name, agent_id, status, concurrency, retry_count,
+            time_range_start, time_range_end, total_cases, completed_cases, success_cases,
+            created_by, created_at, updated_at
+        ) VALUES (
+            #{id}, #{tenantId}, #{name}, #{agentId}, #{status}, #{concurrency}, #{retryCount},
+            #{timeRangeStart}, #{timeRangeEnd}, #{totalCases}, #{completedCases}, #{successCases},
+            #{createdBy}, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+        )
+    </insert>
+
+    <!-- 更新 -->
+    <update id="update">
+        UPDATE campaigns
+        SET name             = #{name},
+            agent_id         = #{agentId},
+            status           = #{status},
+            concurrency      = #{concurrency},
+            retry_count      = #{retryCount},
+            time_range_start = #{timeRangeStart},
+            time_range_end   = #{timeRangeEnd},
+            total_cases      = #{totalCases},
+            completed_cases  = #{completedCases},
+            success_cases    = #{successCases},
+            updated_at       = CURRENT_TIMESTAMP
+        WHERE id = #{id}
+          AND tenant_id = #{tenantId}
+    </update>
+
+    <!-- 更新统计字段 -->
+    <update id="updateStatistics">
+        UPDATE campaigns
+        SET total_cases     = #{totalCases},
+            completed_cases = #{completedCases},
+            success_cases   = #{successCases},
+            updated_at      = CURRENT_TIMESTAMP
+        WHERE id = #{id}
+    </update>
+
+    <!-- 删除 -->
+    <delete id="deleteByIdAndTenantId">
+        DELETE FROM campaigns
+        WHERE id = #{id}
+          AND tenant_id = #{tenantId}
+    </delete>
+
+</mapper>

@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.htkeystone.compliance.mapper.BlacklistMapper">
+
+    <!-- Blacklist 结果映射 -->
+    <resultMap id="BlacklistMap" type="com.htkeystone.compliance.entity.Blacklist">
+        <id column="id" property="id"/>
+        <result column="tenant_id" property="tenantId"/>
+        <result column="phone" property="phone"/>
+        <result column="reason" property="reason"/>
+        <result column="added_by" property="addedBy"/>
+        <result column="added_at" property="addedAt"/>
+        <result column="expires_at" property="expiresAt"/>
+    </resultMap>
+
+    <!-- 基础列 -->
+    <sql id="BaseColumns">
+        id, tenant_id, phone, reason, added_by, added_at, expires_at
+    </sql>
+
+    <!-- 插入黑名单记录 -->
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO blacklist (
+            tenant_id, phone, reason, added_by, expires_at
+        ) VALUES (
+            #{tenantId}, #{phone}, #{reason}, #{addedBy}, #{expiresAt}
+        )
+    </insert>
+
+    <!-- 按 ID 查询 -->
+    <select id="selectById" resultMap="BlacklistMap">
+        SELECT <include refid="BaseColumns"/>
+        FROM blacklist
+        WHERE id = #{id}
+    </select>
+
+    <!-- 按 ID 删除 -->
+    <delete id="deleteById">
+        DELETE FROM blacklist WHERE id = #{id}
+    </delete>
+
+    <!-- 按租户 + 号码查询（拨号前校验核心查询） -->
+    <select id="selectByTenantAndPhone" resultMap="BlacklistMap">
+        SELECT <include refid="BaseColumns"/>
+        FROM blacklist
+        WHERE tenant_id = #{tenantId}
+          AND phone = #{phone}
+          AND (expires_at IS NULL OR expires_at > NOW())
+    </select>
+
+    <!-- 查询黑名单列表（分页用） -->
+    <select id="selectAll" resultMap="BlacklistMap">
+        SELECT <include refid="BaseColumns"/>
+        FROM blacklist
+        <where>
+            <if test="tenantId != null and tenantId != ''">
+                tenant_id = #{tenantId}
+            </if>
+        </where>
+        ORDER BY added_at DESC
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+
+    <!-- 统计黑名单总数 -->
+    <select id="countAll" resultType="long">
+        SELECT COUNT(1)
+        FROM blacklist
+        <where>
+            <if test="tenantId != null and tenantId != ''">
+                tenant_id = #{tenantId}
+            </if>
+        </where>
+    </select>
+
+</mapper>

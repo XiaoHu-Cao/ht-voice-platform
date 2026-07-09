@@ -1,0 +1,16 @@
+-- P0 演示业务智能体：失联修复流程（已发布编译产物可在前端流程设计器联调）
+INSERT INTO agent_config (
+    id, tenant_id, name, type, version, status,
+    flow_def, compiled_flow, tool_ids, description
+) VALUES (
+    'agent-biz-lost-contact-001',
+    'default',
+    '失联修复业务智能体',
+    'BUSINESS',
+    1,
+    'ACTIVE',
+    '{"schemaVersion":"1.0","workflowKey":"lost_contact_repair","name":"失联修复流程","description":"公海失联案件触达修复","variables":[{"name":"caseId","type":"string","required":true,"source":"input"}],"nodes":[{"id":"start","type":"START","label":"开始","position":{"x":60,"y":120}},{"id":"n_history","type":"TOOL","label":"查询触达历史","toolId":"query_contact_history","params":{"caseId":"{{input.caseId}}"},"position":{"x":280,"y":120}},{"id":"n_enrich","type":"TOOL","label":"号码 Enrichment","toolId":"enrichment_phone","params":{"caseId":"{{input.caseId}}"},"position":{"x":500,"y":120}},{"id":"gw_confidence","type":"GATEWAY","label":"置信度分支","branches":[{"target":"n_outbound","expr":"lastResult.confidence >= 0.7"}],"defaultTarget":"n_sms","position":{"x":720,"y":120}},{"id":"n_outbound","type":"TOOL","label":"创建外呼任务","toolId":"create_outbound_task","params":{"caseIds":["{{input.caseId}}"],"agentConfigId":"agent-demo-001"},"position":{"x":940,"y":60}},{"id":"n_sms","type":"TOOL","label":"发送短信","toolId":"send_sms","params":{"caseId":"{{input.caseId}}","templateCode":"LOST_CONTACT_NUDGE"},"position":{"x":940,"y":180}},{"id":"n_update","type":"TOOL","label":"更新案件状态","toolId":"update_case_status","params":{"caseId":"{{input.caseId}}","status":"FOLLOW_UP"},"position":{"x":1160,"y":120}},{"id":"end","type":"END","label":"结束","position":{"x":1380,"y":120}}],"edges":[{"from":"start","to":"n_history"},{"from":"n_history","to":"n_enrich"},{"from":"n_enrich","to":"gw_confidence"},{"from":"gw_confidence","to":"n_outbound","label":"高置信"},{"from":"gw_confidence","to":"n_sms","label":"低置信"},{"from":"n_outbound","to":"n_update"},{"from":"n_sms","to":"n_update"},{"from":"n_update","to":"end"}]}'::jsonb,
+    '{"schemaVersion":"1.0","workflowKey":"lost_contact_repair","agentConfigId":"agent-biz-lost-contact-001","version":1,"entryNodeId":"start","nodes":{"start":{"type":"START","label":"开始","next":"n_history"},"n_history":{"type":"TOOL","label":"查询触达历史","toolId":"query_contact_history","params":{"caseId":"{{input.caseId}}"},"next":"n_enrich"},"n_enrich":{"type":"TOOL","label":"号码 Enrichment","toolId":"enrichment_phone","params":{"caseId":"{{input.caseId}}"},"next":"gw_confidence"},"gw_confidence":{"type":"GATEWAY","label":"置信度分支","branches":[{"target":"n_outbound","expr":"lastResult.confidence >= 0.7"}],"defaultNext":"n_sms"},"n_outbound":{"type":"TOOL","label":"创建外呼任务","toolId":"create_outbound_task","params":{"caseIds":["{{input.caseId}}"],"agentConfigId":"agent-demo-001"},"next":"n_update"},"n_sms":{"type":"TOOL","label":"发送短信","toolId":"send_sms","params":{"caseId":"{{input.caseId}}","templateCode":"LOST_CONTACT_NUDGE"},"next":"n_update"},"n_update":{"type":"TOOL","label":"更新案件状态","toolId":"update_case_status","params":{"caseId":"{{input.caseId}}","status":"FOLLOW_UP"},"next":"end"},"end":{"type":"END","label":"结束"}}}'::jsonb,
+    '["query_contact_history","enrichment_phone","create_outbound_task","send_sms","update_case_status"]'::jsonb,
+    'P0 失联修复业务编排演示'
+);

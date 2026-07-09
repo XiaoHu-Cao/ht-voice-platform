@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.htkeystone.agentmgmt.mapper.ToolCallLogMapper">
+
+    <!-- ToolCallLog 结果映射 -->
+    <resultMap id="ToolCallLogMap" type="com.htkeystone.common.entity.ToolCallLog">
+        <id column="id" property="id"/>
+        <result column="trace_id" property="traceId"/>
+        <result column="span_id" property="spanId"/>
+        <result column="parent_span_id" property="parentSpanId"/>
+        <result column="agent_id" property="agentId"/>
+        <result column="agent_name" property="agentName"/>
+        <result column="session_id" property="sessionId"/>
+        <result column="call_id" property="callId"/>
+        <result column="tool_name" property="toolName"/>
+        <result column="tool_category" property="toolCategory"/>
+        <result column="request_params" property="requestParams"/>
+        <result column="response_data" property="responseData"/>
+        <result column="status" property="status"/>
+        <result column="error_message" property="errorMessage"/>
+        <result column="execution_time_ms" property="executionTimeMs"/>
+        <result column="tenant_id" property="tenantId"/>
+        <result column="caller_type" property="callerType"/>
+        <result column="ip_address" property="ipAddress"/>
+        <result column="created_at" property="createdAt"/>
+    </resultMap>
+
+    <!-- 基础列 -->
+    <sql id="BaseColumns">
+        id, trace_id, span_id, parent_span_id, agent_id, agent_name, session_id, call_id,
+        tool_name, tool_category, request_params, response_data, status, error_message,
+        execution_time_ms, tenant_id, caller_type, ip_address, created_at
+    </sql>
+
+    <!-- 插入一条 Tool 调用日志 -->
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO tool_call_logs (
+            trace_id, span_id, parent_span_id, agent_id, agent_name, session_id, call_id,
+            tool_name, tool_category, request_params, response_data, status, error_message,
+            execution_time_ms, tenant_id, caller_type, ip_address
+        ) VALUES (
+            #{traceId}, #{spanId}, #{parentSpanId}, #{agentId}, #{agentName}, #{sessionId}, #{callId},
+            #{toolName}, #{toolCategory},
+            #{requestParams}::jsonb,
+            #{responseData}::jsonb,
+            #{status}, #{errorMessage},
+            #{executionTimeMs}, #{tenantId}, #{callerType}, #{ipAddress}
+        )
+    </insert>
+
+    <!-- 按全链路追踪 ID 查询，按时间升序还原调用链 -->
+    <select id="selectByTraceId" resultMap="ToolCallLogMap">
+        SELECT <include refid="BaseColumns"/>
+        FROM tool_call_logs
+        WHERE trace_id = #{traceId}
+        ORDER BY created_at ASC
+    </select>
+
+    <!-- 查询指定智能体最近的调用日志 -->
+    <select id="selectRecentByAgentId" resultMap="ToolCallLogMap">
+        SELECT <include refid="BaseColumns"/>
+        FROM tool_call_logs
+        WHERE agent_id = #{agentId}
+        ORDER BY created_at DESC
+        LIMIT #{limit}
+    </select>
+
+    <!-- 统计指定 Tool 在时间范围内的成功率 -->
+    <select id="selectSuccessRate" resultType="java.util.HashMap">
+        SELECT
+            COUNT(1)                                                    AS total_count,
+            COUNT(1) FILTER (WHERE status = 'SUCCESS')                  AS success_count,
+            ROUND(
+                COUNT(1) FILTER (WHERE status = 'SUCCESS')::NUMERIC
+                / NULLIF(COUNT(1), 0) * 100, 2
+            )                                                           AS success_rate
+        FROM tool_call_logs
+        WHERE tool_name = #{toolName}
+          AND created_at &gt;= #{startTime}
+          AND created_at &lt;= #{endTime}
+    </select>
+
+</mapper>

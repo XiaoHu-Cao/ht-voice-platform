@@ -1,0 +1,158 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.htkeystone.contact.mapper.CaseMapper">
+
+    <!-- CaseEntity 结果映射 -->
+    <resultMap id="CaseEntityMap" type="com.htkeystone.contact.entity.CaseEntity">
+        <id column="id" property="id"/>
+        <result column="tenant_id" property="tenantId"/>
+        <result column="contact_id" property="contactId"/>
+        <result column="debtor_name" property="debtorName"/>
+        <result column="total_amount" property="totalAmount"/>
+        <result column="principal_amount" property="principalAmount"/>
+        <result column="interest_amount" property="interestAmount"/>
+        <result column="penalty_amount" property="penaltyAmount"/>
+        <result column="overdue_days" property="overdueDays"/>
+        <result column="product_type" property="productType"/>
+        <result column="contract_no" property="contractNo"/>
+        <result column="status" property="status"/>
+        <result column="assigned_collector_id" property="assignedCollectorId"/>
+        <result column="deleted" property="deleted"/>
+        <result column="created_at" property="createdAt"/>
+        <result column="updated_at" property="updatedAt"/>
+    </resultMap>
+
+    <!-- 基础列 -->
+    <sql id="BaseColumns">
+        id, tenant_id, contact_id, debtor_name, total_amount, principal_amount,
+        interest_amount, penalty_amount, overdue_days, product_type, contract_no,
+        status, assigned_collector_id, deleted, created_at, updated_at
+    </sql>
+
+    <!-- 按 ID 和租户查询案件 -->
+    <select id="selectByIdAndTenant" resultMap="CaseEntityMap">
+        SELECT <include refid="BaseColumns"/>
+        FROM cases
+        WHERE id = #{id}
+          AND tenant_id = #{tenantId}
+          AND deleted = FALSE
+        LIMIT 1
+    </select>
+
+    <!-- 按状态查询案件列表 -->
+    <select id="selectByStatus" resultMap="CaseEntityMap">
+        SELECT <include refid="BaseColumns"/>
+        FROM cases
+        WHERE tenant_id = #{tenantId}
+          AND deleted = FALSE
+        <if test="status != null and status != ''">
+            AND status = #{status}
+        </if>
+        ORDER BY created_at DESC
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+
+    <!-- 统计按状态筛选的案件总数 -->
+    <select id="countByStatus" resultType="long">
+        SELECT COUNT(1)
+        FROM cases
+        WHERE tenant_id = #{tenantId}
+          AND deleted = FALSE
+        <if test="status != null and status != ''">
+            AND status = #{status}
+        </if>
+    </select>
+
+    <!-- 查询案件详情（含欠款信息） -->
+    <select id="selectWithDebtInfo" resultType="java.util.HashMap">
+        SELECT
+            c.id                  AS "caseId",
+            c.debtor_name         AS "debtorName",
+            c.total_amount        AS "totalAmount",
+            c.principal_amount    AS "principalAmount",
+            c.interest_amount     AS "interestAmount",
+            c.penalty_amount      AS "penaltyAmount",
+            c.overdue_days        AS "overdueDays",
+            c.product_type        AS "productType",
+            c.contract_no         AS "contractNo",
+            c.status              AS "status",
+            ct.name               AS "contactName",
+            ct.phone              AS "contactPhone"
+        FROM cases c
+        LEFT JOIN contacts ct ON c.contact_id = ct.id
+        WHERE c.id = #{caseId}
+          AND c.deleted = FALSE
+    </select>
+
+    <!-- 插入案件记录 -->
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO cases (
+            tenant_id, contact_id, debtor_name, total_amount, principal_amount,
+            interest_amount, penalty_amount, overdue_days, product_type, contract_no,
+            status, assigned_collector_id
+        ) VALUES (
+            #{tenantId}, #{contactId}, #{debtorName}, #{totalAmount}, #{principalAmount},
+            #{interestAmount}, #{penaltyAmount}, #{overdueDays}, #{productType}, #{contractNo},
+            #{status}, #{assignedCollectorId}
+        )
+    </insert>
+
+    <!-- 更新案件记录 -->
+    <update id="update">
+        UPDATE cases
+        SET status = #{status},
+            principal_amount = #{principalAmount},
+            interest_amount = #{interestAmount},
+            penalty_amount = #{penaltyAmount},
+            total_amount = #{totalAmount},
+            overdue_days = #{overdueDays},
+            assigned_collector_id = #{assignedCollectorId},
+            updated_at = CURRENT_TIMESTAMP
+        WHERE id = #{id}
+          AND tenant_id = #{tenantId}
+          AND deleted = FALSE
+    </update>
+
+    <!-- 软删除案件 -->
+    <update id="softDelete">
+        UPDATE cases
+        SET deleted = TRUE, updated_at = CURRENT_TIMESTAMP
+        WHERE id = #{id}
+          AND tenant_id = #{tenantId}
+    </update>
+
+    <!-- 案件搜索条件 -->
+    <sql id="SearchCasesWhere">
+        WHERE c.tenant_id = #{tenantId}
+          AND c.deleted = FALSE
+        <if test="status != null and status != ''">
+            AND c.status = #{status}
+        </if>
+        <if test="debtorName != null and debtorName != ''">
+            AND LOWER(c.debtor_name) LIKE LOWER(CONCAT('%', #{debtorName}, '%'))
+        </if>
+        <if test="contractNo != null and contractNo != ''">
+            AND c.contract_no = #{contractNo}
+        </if>
+        <if test="productType != null and productType != ''">
+            AND c.product_type = #{productType}
+        </if>
+    </sql>
+
+    <!-- 按多条件搜索案件列表 -->
+    <select id="searchCases" resultMap="CaseEntityMap">
+        SELECT c.*
+        FROM cases c
+        <include refid="SearchCasesWhere"/>
+        ORDER BY c.created_at DESC
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+
+    <!-- 统计按多条件搜索的案件总数 -->
+    <select id="countSearchCases" resultType="long">
+        SELECT COUNT(1)
+        FROM cases c
+        <include refid="SearchCasesWhere"/>
+    </select>
+
+</mapper>

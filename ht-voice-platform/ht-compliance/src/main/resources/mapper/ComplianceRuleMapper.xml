@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.htkeystone.compliance.mapper.ComplianceRuleMapper">
+
+    <!-- ComplianceRule 结果映射 -->
+    <resultMap id="ComplianceRuleMap" type="com.htkeystone.compliance.entity.ComplianceRule">
+        <id column="id" property="id"/>
+        <result column="tenant_id" property="tenantId"/>
+        <result column="rule_type" property="ruleType"/>
+        <result column="rule_config" property="ruleConfig"/>
+        <result column="is_enabled" property="isEnabled"/>
+        <result column="created_at" property="createdAt"/>
+        <result column="updated_at" property="updatedAt"/>
+    </resultMap>
+
+    <!-- 基础列 -->
+    <sql id="BaseColumns">
+        id, tenant_id, rule_type, rule_config, is_enabled, created_at, updated_at
+    </sql>
+
+    <!-- 插入合规规则 -->
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO compliance_rules (
+            tenant_id, rule_type, rule_config, is_enabled
+        ) VALUES (
+            #{tenantId}, #{ruleType}, #{ruleConfig}::jsonb, #{isEnabled}
+        )
+    </insert>
+
+    <!-- 更新合规规则 -->
+    <update id="update">
+        UPDATE compliance_rules
+        SET
+            rule_type = #{ruleType},
+            rule_config = #{ruleConfig}::jsonb,
+            is_enabled = #{isEnabled},
+            updated_at = NOW()
+        WHERE id = #{id}
+    </update>
+
+    <!-- 按 ID 删除 -->
+    <delete id="deleteById">
+        DELETE FROM compliance_rules WHERE id = #{id}
+    </delete>
+
+    <!-- 按 ID 查询 -->
+    <select id="selectById" resultMap="ComplianceRuleMap">
+        SELECT <include refid="BaseColumns"/>
+        FROM compliance_rules
+        WHERE id = #{id}
+    </select>
+
+    <!-- 按租户 + 规则类型查询已启用规则 -->
+    <select id="selectByTenantAndType" resultMap="ComplianceRuleMap">
+        SELECT <include refid="BaseColumns"/>
+        FROM compliance_rules
+        WHERE tenant_id = #{tenantId}
+          AND is_enabled = TRUE
+          <if test="ruleType != null and ruleType != ''">
+            AND rule_type = #{ruleType}
+          </if>
+        ORDER BY created_at DESC
+    </select>
+
+    <!-- 查询所有规则（分页用） -->
+    <select id="selectAll" resultMap="ComplianceRuleMap">
+        SELECT <include refid="BaseColumns"/>
+        FROM compliance_rules
+        <where>
+            <if test="tenantId != null and tenantId != ''">
+                tenant_id = #{tenantId}
+            </if>
+        </where>
+        ORDER BY created_at DESC
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+
+    <!-- 统计规则总数 -->
+    <select id="countAll" resultType="long">
+        SELECT COUNT(1)
+        FROM compliance_rules
+        <where>
+            <if test="tenantId != null and tenantId != ''">
+                tenant_id = #{tenantId}
+            </if>
+        </where>
+    </select>
+
+</mapper>

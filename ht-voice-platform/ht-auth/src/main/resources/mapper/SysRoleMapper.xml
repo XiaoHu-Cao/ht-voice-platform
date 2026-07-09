@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.htkeystone.auth.mapper.SysRoleMapper">
+
+    <resultMap id="SysRoleMap" type="com.htkeystone.auth.domain.SysRoleEntity">
+        <id column="id" property="id"/>
+        <result column="tenant_id" property="tenantId"/>
+        <result column="role_name" property="roleName"/>
+        <result column="role_key" property="roleKey"/>
+        <result column="sort_order" property="sortOrder"/>
+        <result column="data_scope" property="dataScope"/>
+        <result column="status" property="status"/>
+        <result column="created_at" property="createdAt"/>
+        <result column="updated_at" property="updatedAt"/>
+        <result column="remark" property="remark"/>
+    </resultMap>
+
+    <select id="selectByUserId" resultMap="SysRoleMap">
+        SELECT r.id, r.tenant_id, r.role_name, r.role_key, r.sort_order,
+               r.data_scope, r.status, r.created_at, r.updated_at, r.remark
+        FROM sys_role r
+        INNER JOIN sys_user_role ur ON ur.role_id = r.id
+        INNER JOIN sys_user u ON u.id = ur.user_id
+        WHERE u.id = #{userId}
+          AND u.tenant_id = #{tenantId}
+          AND r.tenant_id = #{tenantId}
+          AND r.status = 1
+        ORDER BY r.sort_order ASC, r.id ASC
+    </select>
+
+    <select id="selectAll" resultMap="SysRoleMap">
+        SELECT id, tenant_id, role_name, role_key, sort_order,
+               data_scope, status, created_at, updated_at, remark
+        FROM sys_role
+        WHERE tenant_id = #{tenantId}
+        ORDER BY sort_order ASC, id ASC
+    </select>
+
+    <select id="selectById" resultMap="SysRoleMap">
+        SELECT id, tenant_id, role_name, role_key, sort_order,
+               data_scope, status, created_at, updated_at, remark
+        FROM sys_role
+        WHERE id = #{id}
+          AND tenant_id = #{tenantId}
+        LIMIT 1
+    </select>
+
+    <select id="selectByRoleKey" resultMap="SysRoleMap">
+        SELECT id, tenant_id, role_name, role_key, sort_order,
+               data_scope, status, created_at, updated_at, remark
+        FROM sys_role
+        WHERE tenant_id = #{tenantId}
+          AND role_key = #{roleKey}
+        LIMIT 1
+    </select>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id" keyColumn="id">
+        INSERT INTO sys_role (tenant_id, role_name, role_key, sort_order, data_scope, status, remark)
+        VALUES (#{tenantId}, #{roleName}, #{roleKey}, #{sortOrder}, #{dataScope}, #{status}, #{remark})
+    </insert>
+
+    <update id="update">
+        UPDATE sys_role
+        SET role_name = #{roleName},
+            role_key = #{roleKey},
+            sort_order = #{sortOrder},
+            data_scope = #{dataScope},
+            status = #{status},
+            remark = #{remark},
+            updated_at = CURRENT_TIMESTAMP
+        WHERE id = #{id}
+          AND tenant_id = #{tenantId}
+    </update>
+
+    <delete id="deleteById">
+        DELETE FROM sys_role
+        WHERE id = #{id}
+          AND tenant_id = #{tenantId}
+    </delete>
+
+</mapper>

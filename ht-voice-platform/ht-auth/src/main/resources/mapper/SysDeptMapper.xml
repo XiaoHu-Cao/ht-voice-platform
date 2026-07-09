@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.htkeystone.auth.mapper.SysDeptMapper">
+
+    <resultMap id="SysDeptMap" type="com.htkeystone.auth.domain.SysDeptEntity">
+        <id column="id" property="id"/>
+        <result column="tenant_id" property="tenantId"/>
+        <result column="parent_id" property="parentId"/>
+        <result column="ancestors" property="ancestors"/>
+        <result column="dept_name" property="deptName"/>
+        <result column="dept_code" property="deptCode"/>
+        <result column="sort_order" property="sortOrder"/>
+        <result column="leader" property="leader"/>
+        <result column="phone" property="phone"/>
+        <result column="email" property="email"/>
+        <result column="status" property="status"/>
+        <result column="created_at" property="createdAt"/>
+        <result column="updated_at" property="updatedAt"/>
+        <result column="remark" property="remark"/>
+    </resultMap>
+
+    <select id="selectByUserId" resultMap="SysDeptMap">
+        SELECT d.id, d.tenant_id, d.parent_id, d.ancestors, d.dept_name, d.dept_code,
+               d.sort_order, d.leader, d.phone, d.email, d.status,
+               d.created_at, d.updated_at, d.remark
+        FROM sys_dept d
+        INNER JOIN sys_user_dept ud ON ud.dept_id = d.id
+        INNER JOIN sys_user u ON u.id = ud.user_id
+        WHERE u.id = #{userId}
+          AND u.tenant_id = #{tenantId}
+          AND d.tenant_id = #{tenantId}
+          AND d.status = 1
+        ORDER BY d.sort_order ASC, d.id ASC
+    </select>
+
+    <select id="selectAll" resultMap="SysDeptMap">
+        SELECT id, tenant_id, parent_id, ancestors, dept_name, dept_code,
+               sort_order, leader, phone, email, status, created_at, updated_at, remark
+        FROM sys_dept
+        WHERE tenant_id = #{tenantId}
+        ORDER BY sort_order ASC, id ASC
+    </select>
+
+    <select id="selectById" resultMap="SysDeptMap">
+        SELECT id, tenant_id, parent_id, ancestors, dept_name, dept_code,
+               sort_order, leader, phone, email, status, created_at, updated_at, remark
+        FROM sys_dept
+        WHERE id = #{id}
+          AND tenant_id = #{tenantId}
+        LIMIT 1
+    </select>
+
+    <select id="countChildren" resultType="int">
+        SELECT COUNT(1)
+        FROM sys_dept
+        WHERE parent_id = #{parentId}
+          AND tenant_id = #{tenantId}
+    </select>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id" keyColumn="id">
+        INSERT INTO sys_dept (
+            tenant_id, parent_id, ancestors, dept_name, dept_code,
+            sort_order, leader, phone, email, status, remark
+        ) VALUES (
+            #{tenantId}, #{parentId}, #{ancestors}, #{deptName}, #{deptCode},
+            #{sortOrder}, #{leader}, #{phone}, #{email}, #{status}, #{remark}
+        )
+    </insert>
+
+    <update id="update">
+        UPDATE sys_dept
+        SET parent_id = #{parentId},
+            ancestors = #{ancestors},
+            dept_name = #{deptName},
+            dept_code = #{deptCode},
+            sort_order = #{sortOrder},
+            leader = #{leader},
+            phone = #{phone},
+            email = #{email},
+            status = #{status},
+            remark = #{remark},
+            updated_at = CURRENT_TIMESTAMP
+        WHERE id = #{id}
+          AND tenant_id = #{tenantId}
+    </update>
+
+    <delete id="deleteById">
+        DELETE FROM sys_dept
+        WHERE id = #{id}
+          AND tenant_id = #{tenantId}
+    </delete>
+
+</mapper>

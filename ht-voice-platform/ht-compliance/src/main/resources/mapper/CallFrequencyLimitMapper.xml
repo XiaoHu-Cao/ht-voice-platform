@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.htkeystone.compliance.mapper.CallFrequencyLimitMapper">
+
+    <!-- CallFrequencyLimit 结果映射 -->
+    <resultMap id="CallFrequencyLimitMap" type="com.htkeystone.compliance.entity.CallFrequencyLimit">
+        <id column="id" property="id"/>
+        <result column="tenant_id" property="tenantId"/>
+        <result column="max_calls_per_day" property="maxCallsPerDay"/>
+        <result column="max_calls_per_week" property="maxCallsPerWeek"/>
+        <result column="cooling_period_hours" property="coolingPeriodHours"/>
+        <result column="created_at" property="createdAt"/>
+        <result column="updated_at" property="updatedAt"/>
+    </resultMap>
+
+    <!-- 基础列 -->
+    <sql id="BaseColumns">
+        id, tenant_id, max_calls_per_day, max_calls_per_week, cooling_period_hours, created_at, updated_at
+    </sql>
+
+    <!-- 插入频次规则 -->
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO call_frequency_limits (
+            tenant_id, max_calls_per_day, max_calls_per_week, cooling_period_hours
+        ) VALUES (
+            #{tenantId}, #{maxCallsPerDay}, #{maxCallsPerWeek}, #{coolingPeriodHours}
+        )
+    </insert>
+
+    <!-- 更新频次规则 -->
+    <update id="update">
+        UPDATE call_frequency_limits
+        SET
+            max_calls_per_day = #{maxCallsPerDay},
+            max_calls_per_week = #{maxCallsPerWeek},
+            cooling_period_hours = #{coolingPeriodHours},
+            updated_at = NOW()
+        WHERE id = #{id}
+    </update>
+
+    <!-- 按 ID 删除 -->
+    <delete id="deleteById">
+        DELETE FROM call_frequency_limits WHERE id = #{id}
+    </delete>
+
+    <!-- 按租户查询频次规则 -->
+    <select id="selectByTenantId" resultMap="CallFrequencyLimitMap">
+        SELECT <include refid="BaseColumns"/>
+        FROM call_frequency_limits
+        WHERE tenant_id = #{tenantId}
+    </select>
+
+    <!-- 统计指定号码在时间范围内的呼叫次数 -->
+    <select id="countCallsInRange" resultType="long">
+        <!-- 注意：当前阶段通话记录表尚未实现，此方法暂返回 0 -->
+        <!-- P1 阶段需对接 ht-campaign 或 ht-call-control 的通话记录表 -->
+        SELECT 0
+    </select>
+
+</mapper>

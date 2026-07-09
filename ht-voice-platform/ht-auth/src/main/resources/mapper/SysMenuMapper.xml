@@ -1,0 +1,116 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.htkeystone.auth.mapper.SysMenuMapper">
+
+    <resultMap id="SysMenuMap" type="com.htkeystone.auth.domain.SysMenuEntity">
+        <id column="id" property="id"/>
+        <result column="tenant_id" property="tenantId"/>
+        <result column="parent_id" property="parentId"/>
+        <result column="menu_name" property="menuName"/>
+        <result column="menu_type" property="menuType"/>
+        <result column="path" property="path"/>
+        <result column="component" property="component"/>
+        <result column="perms" property="perms"/>
+        <result column="icon" property="icon"/>
+        <result column="sort_order" property="sortOrder"/>
+        <result column="visible" property="visible"/>
+        <result column="status" property="status"/>
+        <result column="created_at" property="createdAt"/>
+        <result column="updated_at" property="updatedAt"/>
+        <result column="remark" property="remark"/>
+    </resultMap>
+
+    <select id="selectVisibleMenusByUserId" resultMap="SysMenuMap">
+        SELECT DISTINCT m.id, m.tenant_id, m.parent_id, m.menu_name, m.menu_type,
+               m.path, m.component, m.perms, m.icon, m.sort_order,
+               m.visible, m.status, m.created_at, m.updated_at, m.remark
+        FROM sys_menu m
+        INNER JOIN sys_role_menu rm ON rm.menu_id = m.id
+        INNER JOIN sys_role r ON r.id = rm.role_id
+        INNER JOIN sys_user_role ur ON ur.role_id = r.id
+        INNER JOIN sys_user u ON u.id = ur.user_id
+        WHERE u.id = #{userId}
+          AND u.tenant_id = #{tenantId}
+          AND m.tenant_id = #{tenantId}
+          AND m.status = 1
+          AND m.visible = 1
+          AND r.status = 1
+        ORDER BY m.sort_order ASC, m.id ASC
+    </select>
+
+    <select id="selectPermissionsByUserId" resultType="string">
+        SELECT DISTINCT m.perms
+        FROM sys_menu m
+        INNER JOIN sys_role_menu rm ON rm.menu_id = m.id
+        INNER JOIN sys_role r ON r.id = rm.role_id
+        INNER JOIN sys_user_role ur ON ur.role_id = r.id
+        INNER JOIN sys_user u ON u.id = ur.user_id
+        WHERE u.id = #{userId}
+          AND u.tenant_id = #{tenantId}
+          AND m.tenant_id = #{tenantId}
+          AND m.status = 1
+          AND r.status = 1
+          AND m.perms IS NOT NULL
+          AND m.perms &lt;&gt; ''
+        ORDER BY m.perms ASC
+    </select>
+
+    <select id="selectAll" resultMap="SysMenuMap">
+        SELECT id, tenant_id, parent_id, menu_name, menu_type, path, component,
+               perms, icon, sort_order, visible, status, created_at, updated_at, remark
+        FROM sys_menu
+        WHERE tenant_id = #{tenantId}
+        ORDER BY sort_order ASC, id ASC
+    </select>
+
+    <select id="selectById" resultMap="SysMenuMap">
+        SELECT id, tenant_id, parent_id, menu_name, menu_type, path, component,
+               perms, icon, sort_order, visible, status, created_at, updated_at, remark
+        FROM sys_menu
+        WHERE id = #{id}
+          AND tenant_id = #{tenantId}
+        LIMIT 1
+    </select>
+
+    <select id="countChildren" resultType="int">
+        SELECT COUNT(1)
+        FROM sys_menu
+        WHERE parent_id = #{parentId}
+          AND tenant_id = #{tenantId}
+    </select>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id" keyColumn="id">
+        INSERT INTO sys_menu (
+            tenant_id, parent_id, menu_name, menu_type, path, component,
+            perms, icon, sort_order, visible, status, remark
+        ) VALUES (
+            #{tenantId}, #{parentId}, #{menuName}, #{menuType}, #{path}, #{component},
+            #{perms}, #{icon}, #{sortOrder}, #{visible}, #{status}, #{remark}
+        )
+    </insert>
+
+    <update id="update">
+        UPDATE sys_menu
+        SET parent_id = #{parentId},
+            menu_name = #{menuName},
+            menu_type = #{menuType},
+            path = #{path},
+            component = #{component},
+            perms = #{perms},
+            icon = #{icon},
+            sort_order = #{sortOrder},
+            visible = #{visible},
+            status = #{status},
+            remark = #{remark},
+            updated_at = CURRENT_TIMESTAMP
+        WHERE id = #{id}
+          AND tenant_id = #{tenantId}
+    </update>
+
+    <delete id="deleteById">
+        DELETE FROM sys_menu
+        WHERE id = #{id}
+          AND tenant_id = #{tenantId}
+    </delete>
+
+</mapper>

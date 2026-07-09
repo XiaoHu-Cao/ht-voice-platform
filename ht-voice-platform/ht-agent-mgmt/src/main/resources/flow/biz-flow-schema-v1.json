@@ -1,0 +1,72 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://htkeystone.local/schemas/biz-flow/v1.0",
+  "title": "BusinessAgentFlowDefinition",
+  "type": "object",
+  "required": ["schemaVersion", "workflowKey", "name", "nodes", "edges"],
+  "properties": {
+    "schemaVersion": { "type": "string", "const": "1.0" },
+    "workflowKey": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" },
+    "name": { "type": "string", "minLength": 1, "maxLength": 128 },
+    "description": { "type": "string", "maxLength": 512 },
+    "variables": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["name", "type", "required"],
+        "properties": {
+          "name": { "type": "string" },
+          "type": { "enum": ["string", "number", "boolean", "object"] },
+          "required": { "type": "boolean" },
+          "source": { "enum": ["input", "context"] }
+        }
+      }
+    },
+    "nodes": {
+      "type": "array",
+      "minItems": 2,
+      "items": {
+        "type": "object",
+        "required": ["id", "type"],
+        "properties": {
+          "id": { "type": "string" },
+          "type": { "enum": ["START", "END", "TOOL", "GATEWAY"] },
+          "label": { "type": "string" },
+          "position": {
+            "type": "object",
+            "properties": {
+              "x": { "type": "number" },
+              "y": { "type": "number" }
+            }
+          },
+          "toolId": { "type": "string" },
+          "params": { "type": "object" },
+          "branches": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["target", "expr"],
+              "properties": {
+                "target": { "type": "string" },
+                "expr": { "type": "string" }
+              }
+            }
+          },
+          "defaultTarget": { "type": "string" }
+        }
+      }
+    },
+    "edges": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["from", "to"],
+        "properties": {
+          "from": { "type": "string" },
+          "to": { "type": "string" },
+          "label": { "type": "string" }
+        }
+      }
+    }
+  }
+}

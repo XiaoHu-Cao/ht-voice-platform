@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.htkeystone.contact.mapper.ContactMapper">
+
+    <!-- Contact 结果映射 -->
+    <resultMap id="ContactMap" type="com.htkeystone.contact.entity.Contact">
+        <id column="id" property="id"/>
+        <result column="tenant_id" property="tenantId"/>
+        <result column="name" property="name"/>
+        <result column="phone" property="phone"/>
+        <result column="id_card" property="idCard"/>
+        <result column="address" property="address"/>
+        <result column="created_at" property="createdAt"/>
+        <result column="updated_at" property="updatedAt"/>
+    </resultMap>
+
+    <!-- 基础列 -->
+    <sql id="BaseColumns">
+        id, tenant_id, name, phone, id_card, address, created_at, updated_at
+    </sql>
+
+    <!-- 按租户和手机号查询客户 -->
+    <select id="selectByPhone" resultMap="ContactMap">
+        SELECT <include refid="BaseColumns"/>
+        FROM contacts
+        WHERE tenant_id = #{tenantId}
+          AND phone = #{phone}
+        LIMIT 1
+    </select>
+
+    <!-- 公海客户列表查询条件 -->
+    <sql id="PublicSeaWhere">
+        WHERE tenant_id = #{tenantId}
+          AND id NOT IN (
+              SELECT contact_id FROM cases WHERE deleted = FALSE
+          )
+        <if test="name != null and name != ''">
+            AND LOWER(name) LIKE LOWER(CONCAT('%', #{name}, '%'))
+        </if>
+        <if test="phone != null and phone != ''">
+            AND phone = #{phone}
+        </if>
+    </sql>
+
+    <!-- 查询公海客户列表 -->
+    <select id="selectPublicSeaList" resultMap="ContactMap">
+        SELECT <include refid="BaseColumns"/>
+        FROM contacts
+        <include refid="PublicSeaWhere"/>
+        ORDER BY created_at DESC
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+
+    <!-- 统计公海客户总数 -->
+    <select id="countPublicSea" resultType="long">
+        SELECT COUNT(1)
+        FROM contacts
+        <include refid="PublicSeaWhere"/>
+    </select>
+
+    <!-- 插入客户记录 -->
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO contacts (tenant_id, name, phone, id_card, address)
+        VALUES (#{tenantId}, #{name}, #{phone}, #{idCard}, #{address})
+    </insert>
+
+    <!-- 批量插入客户记录 -->
+    <insert id="batchInsert">
+        INSERT INTO contacts (tenant_id, name, phone, id_card, address)
+        VALUES
+        <foreach collection="contacts" item="c" separator=",">
+            (#{c.tenantId}, #{c.name}, #{c.phone}, #{c.idCard}, #{c.address})
+        </foreach>
+    </insert>
+
+</mapper>

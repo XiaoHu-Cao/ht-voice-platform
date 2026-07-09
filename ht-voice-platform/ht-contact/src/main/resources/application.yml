@@ -1,0 +1,46 @@
+﻿server:
+  port: 8084
+
+spring:
+  application:
+    name: ht-contact
+  datasource:
+    url: jdbc:postgresql://localhost:5432/voice
+    username: postgres
+    password: root1234
+    driver-class-name: org.postgresql.Driver
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+    # 独立 history 表避免与其他服务版本号冲突
+    table: flyway_schema_history_contact
+    baseline-on-migrate: true
+    baseline-version: 0
+
+mybatis:
+  mapper-locations: classpath:mapper/**/*.xml
+  configuration:
+    map-underscore-to-camel-case: true
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+
+springdoc:
+  api-docs:
+    enabled: true
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+  group-configs:
+    - group: default
+      display-name: 默认分组
+      paths-to-match: /api/**
+
+knife4j:
+  enable: true
+  setting:
+    language: zh_cn
+  production: false

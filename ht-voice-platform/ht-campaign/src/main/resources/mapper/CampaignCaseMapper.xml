@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.htkeystone.campaign.mapper.CampaignCaseMapper">
+
+    <resultMap id="CampaignCaseMap" type="com.htkeystone.campaign.entity.CampaignCase">
+        <id column="id" property="id"/>
+        <result column="tenant_id" property="tenantId"/>
+        <result column="campaign_id" property="campaignId"/>
+        <result column="case_id" property="caseId"/>
+        <result column="status" property="status"/>
+        <result column="call_count" property="callCount"/>
+        <result column="last_call_time" property="lastCallTime"/>
+        <result column="result" property="result"/>
+        <result column="next_retry_time" property="nextRetryTime"/>
+        <result column="created_at" property="createdAt"/>
+    </resultMap>
+
+    <sql id="BaseColumns">
+        id, tenant_id, campaign_id, case_id, status, call_count,
+        last_call_time, result, next_retry_time, created_at
+    </sql>
+
+    <!-- 按任务 ID 和状态查询 -->
+    <select id="selectByCampaignId" resultMap="CampaignCaseMap">
+        SELECT <include refid="BaseColumns"/>
+        FROM campaign_cases
+        WHERE campaign_id = #{campaignId}
+        <if test="status != null and status != ''">
+            AND status = #{status}
+        </if>
+        ORDER BY created_at ASC
+    </select>
+
+    <!-- 按 ID 查询 -->
+    <select id="selectById" resultMap="CampaignCaseMap">
+        SELECT <include refid="BaseColumns"/>
+        FROM campaign_cases
+        WHERE id = #{id}
+        LIMIT 1
+    </select>
+
+    <!-- 批量插入 -->
+    <insert id="batchInsert">
+        INSERT INTO campaign_cases (
+            id, tenant_id, campaign_id, case_id, status, call_count, created_at
+        ) VALUES
+        <foreach collection="list" item="item" separator=",">
+            (#{item.id}, #{item.tenantId}, #{item.campaignId}, #{item.caseId},
+             #{item.status}, #{item.callCount}, CURRENT_TIMESTAMP)
+        </foreach>
+    </insert>
+
+    <!-- 更新呼叫结果 -->
+    <update id="updateCallResult">
+        UPDATE campaign_cases
+        SET status         = #{status},
+            call_count     = #{callCount},
+            last_call_time = #{lastCallTime},
+            result         = #{result}
+        WHERE id = #{id}
+    </update>
+
+    <!-- 更新下次重呼时间 -->
+    <update id="updateRetryTime">
+        UPDATE campaign_cases
+        SET next_retry_time = #{nextRetryTime},
+            status          = 'RETRY'
+        WHERE id = #{id}
+    </update>
+
+    <!-- 按状态统计案件数 -->
+    <select id="countByStatus" resultType="java.util.HashMap">
+        SELECT status, COUNT(1) AS cnt
+        FROM campaign_cases
+        WHERE campaign_id = #{campaignId}
+        GROUP BY status
+    </select>
+
+    <!-- 删除任务下所有案件 -->
+    <delete id="deleteByCampaignId">
+        DELETE FROM campaign_cases
+        WHERE campaign_id = #{campaignId}
+    </delete>
+
+</mapper>

@@ -1,0 +1,26 @@
+﻿server:
+  port: 8091
+
+spring:
+  application:
+    name: ht-integration
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+
+# =========================
+# 外部遗留系统配置
+# =========================
+legacy:
+  system:
+    # 遗留系统 API 基础地址
+    base-url: ${LEGACY_SYSTEM_BASE_URL:http://localhost:9999/api}
+    # 遗留系统 API Key，用于 Bearer 认证
+    api-key: ${LEGACY_SYSTEM_API_KEY:}
+    # HTTP 请求超时时间（秒）
+    timeout: ${LEGACY_SYSTEM_TIMEOUT:30}
+    # 请求失败最大重试次数（指数退避：1s → 2s → 4s）
+    retry-count: ${LEGACY_SYSTEM_RETRY_COUNT:3}

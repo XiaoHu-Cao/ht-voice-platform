@@ -1,0 +1,49 @@
+﻿server:
+  port: 8081
+
+spring:
+  application:
+    name: ht-auth
+  datasource:
+    url: jdbc:postgresql://localhost:5432/voice
+    username: postgres
+    password: root1234
+    driver-class-name: org.postgresql.Driver
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+    baseline-on-migrate: true
+
+mybatis:
+  mapper-locations: classpath:mapper/**/*.xml
+  configuration:
+    map-underscore-to-camel-case: true
+
+ht:
+  auth:
+    jwt:
+      secret: ht-voice-agent-jwt-secret-change-in-production-2026
+      expire-hours: 24
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+
+springdoc:
+  api-docs:
+    enabled: true
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+  group-configs:
+    - group: default
+      display-name: 默认分组
+      paths-to-match: /api/**,/open/**
+
+knife4j:
+  enable: true
+  setting:
+    language: zh_cn
+  production: false

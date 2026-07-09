@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.htkeystone.agentmgmt.mapper.AgentGroupMapper">
+
+    <resultMap id="AgentGroupMap" type="com.htkeystone.agentmgmt.domain.AgentGroupEntity">
+        <id column="id" property="id"/>
+        <result column="tenant_id" property="tenantId"/>
+        <result column="name" property="name"/>
+        <result column="sort_order" property="sortOrder"/>
+        <result column="is_default" property="isDefault"/>
+        <result column="created_at" property="createdAt"/>
+        <result column="updated_at" property="updatedAt"/>
+    </resultMap>
+
+    <sql id="BaseColumns">
+        id, tenant_id, name, sort_order, is_default, created_at, updated_at
+    </sql>
+
+    <select id="selectByTenantId" resultMap="AgentGroupMap">
+        SELECT <include refid="BaseColumns"/>
+        FROM agent_group
+        WHERE tenant_id = #{tenantId}
+        ORDER BY sort_order ASC, created_at ASC
+    </select>
+
+    <select id="selectByIdAndTenantId" resultMap="AgentGroupMap">
+        SELECT <include refid="BaseColumns"/>
+        FROM agent_group
+        WHERE id = #{id}
+          AND tenant_id = #{tenantId}
+        LIMIT 1
+    </select>
+
+    <select id="selectDefaultByTenantId" resultMap="AgentGroupMap">
+        SELECT <include refid="BaseColumns"/>
+        FROM agent_group
+        WHERE tenant_id = #{tenantId}
+          AND is_default = TRUE
+        LIMIT 1
+    </select>
+
+    <insert id="insert">
+        INSERT INTO agent_group (
+            id, tenant_id, name, sort_order, is_default, created_at, updated_at
+        ) VALUES (
+            #{id}, #{tenantId}, #{name}, #{sortOrder}, #{isDefault}, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+        )
+    </insert>
+
+    <update id="update">
+        UPDATE agent_group
+        SET name = #{name},
+            sort_order = #{sortOrder},
+            updated_at = CURRENT_TIMESTAMP
+        WHERE id = #{id}
+          AND tenant_id = #{tenantId}
+    </update>
+
+    <delete id="deleteByIdAndTenantId">
+        DELETE FROM agent_group
+        WHERE id = #{id}
+          AND tenant_id = #{tenantId}
+    </delete>
+
+</mapper>

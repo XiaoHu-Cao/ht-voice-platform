@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.htkeystone.contact.mapper.TouchHistoryMapper">
+
+    <!-- TouchHistory 结果映射 -->
+    <resultMap id="TouchHistoryMap" type="com.htkeystone.contact.entity.TouchHistory">
+        <id column="id" property="id"/>
+        <result column="tenant_id" property="tenantId"/>
+        <result column="case_id" property="caseId"/>
+        <result column="channel" property="channel"/>
+        <result column="result" property="result"/>
+        <result column="attempt_time" property="attemptTime"/>
+        <result column="operator_id" property="operatorId"/>
+        <result column="summary" property="summary"/>
+    </resultMap>
+
+    <!-- 基础列 -->
+    <sql id="BaseColumns">
+        id, tenant_id, case_id, channel, result, attempt_time, operator_id, summary
+    </sql>
+
+    <!-- 按案件 ID 查询触达历史，按触达时间降序 -->
+    <select id="selectByCaseId" resultMap="TouchHistoryMap">
+        SELECT <include refid="BaseColumns"/>
+        FROM touch_history
+        WHERE case_id = #{caseId}
+        ORDER BY attempt_time DESC
+        LIMIT #{limit}
+    </select>
+
+    <!-- 插入触达历史记录 -->
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO touch_history (tenant_id, case_id, channel, result, attempt_time, operator_id, summary)
+        VALUES (#{tenantId}, #{caseId}, #{channel}, #{result}, #{attemptTime}, #{operatorId}, #{summary})
+    </insert>
+
+</mapper>

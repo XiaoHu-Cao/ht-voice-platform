@@ -1,0 +1,53 @@
+﻿server:
+  port: 8082
+
+spring:
+  application:
+    name: ht-agent-mgmt
+  datasource:
+    url: jdbc:postgresql://localhost:5432/voice
+    username: postgres
+    password: root1234
+    driver-class-name: org.postgresql.Driver
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+    # 与 ht-auth 等同库多服务，使用独立 history 表避免版本号冲突
+    table: flyway_schema_history_agent_mgmt
+    # public 已有 ht-auth 表，需 baseline；version=0 才能继续执行 V1/V2
+    baseline-on-migrate: true
+    baseline-version: 0
+
+mybatis:
+  mapper-locations: classpath:mapper/**/*.xml
+  configuration:
+    map-underscore-to-camel-case: true
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+
+springdoc:
+  api-docs:
+    enabled: true
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+  group-configs:
+    - group: default
+      display-name: 默认分组
+      paths-to-match: /api/**,/open/**
+
+agent:
+  gateway:
+    url: http://localhost:9000
+    connect-timeout: 5000
+    read-timeout: 60000
+
+knife4j:
+  enable: true
+  setting:
+    language: zh_cn
+  production: false
